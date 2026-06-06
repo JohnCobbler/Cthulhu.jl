@@ -749,6 +749,29 @@ end
     @test lines == [line2]
 end
 
+@testset "find_method_instance argtypes validation" begin
+    provider = DefaultProvider()
+    # Passing values instead of types gives a clear ArgumentError, not an
+    # internal `to_tuple_type` error.
+    err = try
+        find_method_instance(provider, show, (1,))
+        nothing
+    catch e
+        e
+    end
+    @test err isa ArgumentError
+    @test occursin("types", err.msg)
+    @test occursin("typeof", err.msg)
+    @test_throws ArgumentError find_method_instance(provider, show, (1, 2.0))
+    @test_throws ArgumentError Cthulhu.descend(show, (1,))
+
+    # Negative controls: valid type tuples still resolve.
+    @test find_method_instance(provider, show, (Int,)) isa Core.MethodInstance
+    @test find_method_instance(provider, sin, (Float64,)) isa Core.MethodInstance
+    # The Type{<:Tuple} entry is untouched.
+    @test find_method_instance(provider, Tuple{typeof(sin),Float64}, Cthulhu.get_inference_world(provider)) isa Core.MethodInstance
+end
+
 @testset "ascend interface" begin
     m = Module()
     @eval m begin

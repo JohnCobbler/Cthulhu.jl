@@ -180,6 +180,9 @@ find_method_instance(provider::AbstractProvider, @nospecialize(f), world::UInt =
 
 function find_method_instance(provider::AbstractProvider, @nospecialize(f), @nospecialize(argtypes), world::UInt = Base.tls_world_age())
     # TODO: handle opaque closures
+    if !(argtypes isa Type) && !all(a -> a isa Type, argtypes)
+        throw(ArgumentError(lazy"`argtypes` must be a tuple of types, e.g. `(Int, Float64)`, not values like `$argtypes`. Did you mean `typeof.($argtypes)`?"))
+    end
     tt = Base.signature_type(f, argtypes)
     return find_method_instance(provider, tt, world)
 end
